@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     
     func applicationWillTerminate(_ notification: Notification) {
         GlobalShortcutManager.shared.stopMonitoring()
+        WhisperService.shared.stopServer()
         TemporaryAudioStore.shared.cleanupAll()
         AppLogger.shared.info("LocalVoice terminated cleanly.")
     }

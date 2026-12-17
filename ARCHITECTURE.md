@@ -11,7 +11,7 @@ VoiceInputCoordinator ── 状態: 待機 → 録音中 → 文字起こし中
       ├─ 録音 ──── AudioCaptureService (AVAudioEngine → 16kHz モノラル)
       │               └─ AudioBuffer (最大11分) → ChunkManager (30秒ごと・2秒重ね)
       │
-      ├─ 文字起こし ─ TranscriptionQueue (actor) → WhisperService → whisper-cli (別プロセス)
+      ├─ 文字起こし ─ TranscriptionQueue (actor) → WhisperService → whisper-server (常駐・既定。失敗時は whisper-cli 別プロセス)
       │
       ├─ 整形 ──── TextProcessingPipeline
       │               OverlapMerger → VocabularyNormalizer → FillerProcessor → RewriteDetector

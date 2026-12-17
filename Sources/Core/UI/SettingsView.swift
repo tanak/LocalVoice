@@ -118,6 +118,16 @@ public struct SettingsView: View {
                         }
                     }
                     
+                    Toggle("Whisperサーバーを常駐して高速化 (メモリ約1GB)", isOn: Binding(
+                        get: { settings.useWhisperServer ?? true },
+                        set: { settings.useWhisperServer = $0 }
+                    ))
+                    .disabled(WhisperService.shared.findServerBinary() == nil)
+                    if WhisperService.shared.findServerBinary() == nil {
+                        Text("whisper-server が見つかりません(whisper.cpp の Homebrew 版に同梱)。whisper-cli で動作します。")
+                            .font(.caption).foregroundColor(.secondary)
+                    }
+                    
                     Picker("LLMモデル (GGUF)", selection: $settings.llmModelPath) {
                         Text("自動検出").tag("")
                         ForEach(availableModels.filter { $0.isLLM }, id: \.path) { model in

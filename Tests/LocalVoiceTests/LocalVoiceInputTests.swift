@@ -502,6 +502,35 @@ struct TestRunner {
                 try assertTrue(processed.finalText.contains("予定です"), "speaker's ending must be kept")
                 try assertTrue(processed.finalText.contains("すべてこの後") || processed.finalText.contains("全てこの後"), "no words may be dropped")
             }
+            
+            if WhisperService.shared.findServerBinary() != nil {
+                await runAsyncTest(name: "WhisperService: resident whisper-server matches whisper-cli output with prompt") {
+                    let wav = FileManager.default.temporaryDirectory.appendingPathComponent("lvi_server_\(UUID().uuidString).wav")
+                    defer { try? FileManager.default.removeItem(at: wav) }
+                    _ = try await ProcessRunner.run(
+                        executable: "/usr/bin/say",
+                        arguments: ["-v", "Kyoko", "--file-format=WAVE", "--data-format=LEF32@16000", "-o", wav.path,
+                                    "えーっと、アンチグラビティは制限に達したので、すべてこの後クロードでやる予定です。"],
+                        timeout: 30
+                    )
+                    let file = try AVAudioFile(forReading: wav)
+                    let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))!
+                    try file.read(into: buffer)
+                    let samples = Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+                    let prompt = UserDictionary.shared.generateWhisperPrompt()
+                    let saved = SettingsStore.shared.settings
+                    defer { SettingsStore.shared.settings = saved; WhisperService.shared.stopServer() }
+                    SettingsStore.shared.update { $0.useWhisperServer = false }
+                    let cli = try await WhisperService.shared.transcribe(samples: samples, modelPath: whisperModel!, initialPrompt: prompt)
+                    SettingsStore.shared.update { $0.useWhisperServer = true }
+                    let srv = try await WhisperService.shared.transcribe(samples: samples, modelPath: whisperModel!, initialPrompt: prompt)
+                    try assertEqual(srv.text, cli.text, "server and cli must agree")
+                    try assertTrue(srv.text.contains("Antigravity"), "prompt must apply on the server too: \(srv.text)")
+                    print("    [server] cli=\(String(format: "%.2f", cli.durationSeconds))s server=\(String(format: "%.2f", srv.durationSeconds))s")
+                }
+            } else {
+                print("  - [SKIP] whisper-server not installed")
+            }
         } else {
             print("  - [SKIP] needs whisper-cli, llama-completion, models and the Japanese 'Kyoko' voice (System Settings > Accessibility > Spoken Content)")
         }

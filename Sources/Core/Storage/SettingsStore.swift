@@ -18,6 +18,8 @@ public struct LocalVoiceSettings: Codable, Equatable {
     public var whisperModelPath: String = ""
     public var llmModelPath: String = ""
     public var autoModelSelection: Bool = true
+    /// Optional so older saved settings still decode. nil means on.
+    public var useWhisperServer: Bool? = nil
     
     public var enableFillerRemoval: Bool = true
     public var enableLLMRewrite: Bool = true
